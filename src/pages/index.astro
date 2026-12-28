@@ -11,7 +11,12 @@ const apps = await getApps();
 <Base title="MyAppStore">
   <header>
     <div class="inner">
-      <h1>MyAppStore</h1>
+      <div class="title-row">
+        <h1>MyAppStore</h1>
+        <a class="admin-link" href={withBase('admin/')} aria-label="관리자 화면">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </a>
+      </div>
       <p>앱 {apps.length}개, 최근 업데이트순</p>
     </div>
   </header>
@@ -43,7 +48,10 @@ const apps = await getApps();
 
 <style>
   header { background: var(--pine); color: var(--on-pine); }
-  .inner { max-width: 480px; margin: 0 auto; padding: 28px 20px 24px; }
+  .inner { max-width: 480px; margin: 0 auto; padding: 24px 20px; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+  .admin-link { flex: none; width: 48px; height: 48px; margin-right: -12px; display: flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--on-pine-muted); }
+  .admin-link:focus-visible { outline-color: var(--on-pine); outline-offset: -4px; }
   h1 { font-size: 32px; line-height: 1.25; font-weight: 700; letter-spacing: -0.03em; }
   header p { margin-top: 4px; font-size: 15px; color: var(--on-pine-muted); }
 </style>
