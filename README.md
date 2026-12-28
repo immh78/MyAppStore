@@ -1,0 +1,251 @@
+# MyAppStore
+
+여러 프로젝트에서 빌드한 안드로이드 앱을 모아 보여주는 모바일 전용 앱 스토어입니다. 스토어의 개발 규칙은 [CLAUDE.md](CLAUDE.md)에 있습니다.
+
+```
+앱 프로젝트 (여러 개)            MyAppStore
+GitHub Actions로 APK 빌드  →  Releases에 태그로 구분해 게시  →  스토어 사이트 자동 갱신
+```
+
+이 문서는 **각 앱 프로젝트에 배포 워크플로를 넣을 때 Claude Code에 줄 프롬프트**를 담고 있습니다.
+
+## 사용 순서
+
+### 1. MyAppStore 준비 (처음 한 번)
+
+**저장소에 첫 커밋을 올립니다.** 비어 있는 저장소에는 릴리즈를 만들 수 없습니다.
+
+**게시용 토큰을 만듭니다.** 앱 저장소의 기본 토큰으로는 다른 저장소에 릴리즈를 만들 수 없습니다.
+
+1. GitHub → Settings → Developer settings → Fine-grained tokens에서 새 토큰을 만듭니다.
+2. Repository access는 `immh78/MyAppStore` 하나만 선택합니다.
+3. Permissions → Contents를 `Read and write`로 설정합니다.
+4. 만료일을 정하고, 만료 전에 각 앱 저장소의 값을 교체합니다.
+
+> 이 토큰은 릴리즈뿐 아니라 스토어 코드도 수정할 수 있습니다. Actions secret 외의 곳에 저장하지 마세요.
+
+### 2. 앱 저장소에 토큰 등록 (앱마다)
+
+아래 명령을 실행하고 토큰을 붙여넣습니다. 토큰을 명령에 직접 쓰지 않습니다.
+
+```
+gh secret set MYAPPSTORE_RELEASE_TOKEN --repo immh78/{앱 저장소}
+```
+
+서명 키 관련 secret은 앱마다 이름이 다릅니다. 이미 있으면 그대로 쓰고, 없으면 작업이 끝난 뒤 Claude Code가 알려주는 목록대로 등록합니다.
+
+### 3. 프롬프트 실행 (앱마다)
+
+1. 앱 프로젝트 폴더에서 `git pull`로 최신 상태를 받고 Claude Code를 엽니다.
+2. [공통 프롬프트](#공통-프롬프트)를 복사합니다.
+3. 맨 위 `앱 정보`를 [앱별 값](#앱별-값)으로 바꿔 실행합니다. FoodPay만 [전용 프롬프트](#foodpay-myapp에서-전환)를 씁니다.
+
+### 4. 시험 배포
+
+변경 내용을 확인하고 푸시한 뒤, **pre-release로 먼저 실행**합니다. pre-release는 스토어에 나오지 않습니다.
+
+- [ ] [MyAppStore Releases](https://github.com/immh78/MyAppStore/releases)에 `{slug}-v{버전}` 태그로 올라왔다
+- [ ] 파일명이 `{앱이름}-v{버전}.apk`이다
+- [ ] 본문에 변경 내역만 있다
+- [ ] 기존 앱이 설치된 휴대폰에서 **삭제하지 않고** 업데이트된다
+
+모두 확인되면 정식 버전으로 배포합니다.
+
+## 공통 프롬프트
+
+````text
+이 안드로이드 앱의 APK를 GitHub Actions로 빌드해 공개 배포 저장소 immh78/MyAppStore의 Releases에 게시하도록 워크플로를 만들거나 고쳐줘.
+
+# 앱 정보
+- APP_SLUG: {소문자 영문, 숫자, 하이픈}
+- APP_NAME: {영문 앱 이름, 공백 없음}
+- 참고: {앱별 주의점. 없으면 "없음"}
+
+# 먼저 확인할 것
+수정하기 전에 아래를 조사하고 결과를 짧게 알려줘.
+- 로컬이 원격 기본 브랜치의 최신 상태인가 (뒤처져 있으면 멈추고 알릴 것)
+- .github/workflows의 기존 릴리즈 워크플로와 실행 방법
+- 안드로이드 프로젝트 위치(루트 또는 android/)와 필요한 JDK, 빌드 명령
+- versionName, versionCode를 정하는 방식
+- 릴리즈 서명 설정과 사용하는 secret 이름
+- 빌드에 필요하지만 커밋되지 않은 파일(.env.local, google-services.json 등)
+- 앱이나 문서가 이 저장소의 릴리즈 주소를 사용하는지(앱 내 업데이트 확인, 다운로드 링크 등)
+
+# 게시 규칙 (스토어가 이 형식으로 읽으므로 정확히 지킬 것)
+- 저장소: immh78/MyAppStore
+- 태그: {APP_SLUG}-v{major.minor.patch}   예: foodpay-v1.22.3
+- 릴리즈 제목: {APP_NAME} v{버전}          예: FoodPay v1.22.3
+- 첨부 파일: {APP_NAME}-v{버전}.apk 하나    예: FoodPay-v1.22.3.apk
+- 본문: 사용자가 읽을 변경 내역만 넣는다. 설치 안내, 자동 생성된 커밋 목록, Co-Authored-By 줄은 넣지 않는다.
+- 버전은 항상 숫자 세 자리다. 1.2나 1.2.0-beta.1은 쓰지 않는다. 시험 배포는 버전 이름이 아니라 pre-release 표시로 구분한다.
+- debug APK는 게시하지 않는다.
+
+# 워크플로 요구사항
+1. 기존 릴리즈 워크플로가 있으면 새 파일을 만들지 말고 그 파일을 고친다. versionCode로 github.run_number를 쓰는 경우 새 파일로 옮기면 번호가 1로 돌아가 기존 사용자가 업데이트할 수 없다.
+2. 기존의 버전 관리 방식, 서명 키, applicationId는 바꾸지 않는다. versionCode는 이미 배포한 값보다 항상 커야 한다.
+3. 기존 실행 방법은 유지한다. workflow_dispatch(수동 실행)에는 release_notes(변경 내역)와 prerelease(시험 배포, 기본값 false) 입력이 있어야 한다. 새로 만든다면 수동 실행만 두고, 버전도 입력받는다.
+4. release_notes가 비어 있으면 마지막 커밋 메시지를 쓴다. 단, 버전 올리기용 자동 커밋은 제외한다.
+5. 빌드 전에 다음을 검사하고, 문제가 있으면 원인을 알 수 있는 메시지와 함께 실패시킨다.
+   - 필요한 secret이 모두 있는가
+   - 버전이 숫자 세 자리인가
+   - 같은 태그의 릴리즈가 MyAppStore에 이미 있는가 (덮어쓰지 않는다)
+6. 게시 전에 apksigner verify로 릴리즈 서명을 확인한다. 서명 키가 없을 때 debug 서명으로 대신하지 않는다.
+7. 같은 워크플로가 겹쳐 실행되지 않도록 concurrency를 설정하고 cancel-in-progress는 false로 둔다.
+8. permissions는 필요한 최소한으로 둔다.
+9. 사용자 입력과 secret은 run 스크립트에 ${{ }}로 직접 넣지 말고 env를 거쳐 사용한다. secret 값을 로그에 출력하지 않는다.
+10. 서명 키와 환경 파일은 secret에서 복원하고 저장소에 커밋하지 않는다.
+11. 스토어 갱신 신호는 보내지 않는다. MyAppStore 저장소가 담당한다.
+
+# 게시 단계 기준 코드
+MyAppStore 게시에는 github.token을 쓸 수 없다. secret MYAPPSTORE_RELEASE_TOKEN을 사용한다.
+이 토큰은 스토어 코드도 수정할 수 있으므로 게시와 중복 확인 단계의 env에만 넣고, job 전체 env에는 넣지 않는다.
+VERSION, PRERELEASE, NOTES_FILE, DIST_PATH는 앞 단계의 결과에 맞게 연결한다.
+
+- name: Publish APK to MyAppStore
+  env:
+    GH_TOKEN: ${{ secrets.MYAPPSTORE_RELEASE_TOKEN }}
+    RELEASE_REPO: immh78/MyAppStore
+  run: |
+    FLAGS=(--latest)
+    if [ "$PRERELEASE" = "true" ]; then
+      FLAGS=(--prerelease --latest=false)
+    fi
+    gh release create "${APP_SLUG}-v${VERSION}" "$DIST_PATH" \
+      --repo "$RELEASE_REPO" \
+      --title "${APP_NAME} v${VERSION}" \
+      --notes-file "$NOTES_FILE" \
+      "${FLAGS[@]}"
+
+# 기존 릴리즈 처리
+- APK는 MyAppStore에만 게시하고, 이 저장소의 Releases에는 더 이상 올리지 않는다.
+- PC 프로그램 등 APK가 아닌 결과물이 있으면 지금처럼 이 저장소에 게시한다.
+- 이미 게시된 릴리즈와 태그는 삭제하지 않는다.
+- 앱이나 문서가 이 저장소의 릴리즈 주소를 쓰고 있으면 바꾸기 전에 나에게 알리고 확인받는다.
+
+# 진행 방법
+- 워크플로 문법과 셸 스크립트를 점검하고, 가능하면 로컬에서 릴리즈 빌드 명령을 확인한다. 확인하지 못한 것은 그렇다고 말한다.
+- 커밋, 푸시, 워크플로 실행, secret 등록은 하지 않는다.
+- 끝나면 다음을 정리해줘.
+  1. 바꾼 파일과 내용
+  2. 내가 등록할 secret 목록과 각각의 값을 만드는 방법
+  3. 첫 시험 배포(pre-release) 실행 방법
+````
+
+## 앱별 값
+
+`APP_SLUG`는 스토어가 앱을 구분하는 값이므로 **한 번 배포한 뒤에는 바꾸지 않습니다.**
+
+`APP_NAME`은 파일명에도 쓰이므로 영문으로 정합니다. 스토어에 보이는 한글 이름은 스토어의 관리자 화면에서 따로 등록합니다.
+
+### FoodPay (MyApp에서 전환)
+
+지금은 `immh78/MyApp`에 게시하고 있고, 앱의 새 버전 확인 기능도 그 저장소를 읽습니다. 공통 프롬프트 대신 아래를 사용합니다.
+
+```text
+APK 배포 저장소를 immh78/MyApp에서 immh78/MyAppStore로 바꿔줘.
+
+# 먼저 확인할 것
+- 로컬이 원격 main의 최신 상태인지 확인하고, 뒤처져 있으면 멈추고 알려줘.
+- 저장소 전체에서 MyApp, RELEASE_REPO, MYAPP_RELEASE_TOKEN을 사용하는 곳을 찾아 알려줘.
+
+# 바꿀 것
+- .github/workflows/release-apk.yml
+  - RELEASE_REPO를 immh78/MyAppStore로 바꾼다.
+  - secret MYAPP_RELEASE_TOKEN을 MYAPPSTORE_RELEASE_TOKEN으로 바꾼다.
+  - 릴리즈 본문에서 Co-Authored-By 줄을 뺀다.
+  - 빌드 전에 새 토큰이 있는지, 같은 태그의 릴리즈가 MyAppStore에 이미 있는지 검사하고 문제가 있으면 실패시킨다. 버전 커밋이 푸시된 뒤에 게시가 실패하는 일을 막기 위해서다.
+  - 주석의 저장소 이름과 설명을 맞춘다.
+- .env.example과 최신 버전 확인 API(src/app/api/latest-version/route.ts)의 저장소 관련 주석을 맞춘다.
+
+# 바꾸지 않을 것
+- APP_SLUG(foodpay), APP_NAME(FoodPay), 태그와 파일명 형식, 버전 올리기 방식, 서명 키, applicationId
+- MyApp에 있는 기존 릴리즈
+
+# 진행 방법
+- 커밋, 푸시, 워크플로 실행, secret 등록, 배포 환경 변수 변경은 하지 않는다.
+- 끝나면 바꾼 내용과 내가 할 일을 순서대로 정리해줘.
+```
+
+전환은 다음 순서로 진행합니다. 순서가 바뀌면 앱이 새 버전을 찾지 못합니다.
+
+1. FoodPay 저장소에 `MYAPPSTORE_RELEASE_TOKEN`을 등록하고 변경 내용을 푸시합니다.
+2. 워크플로를 실행해 MyAppStore에 정식 버전을 게시합니다.
+3. FoodPay 웹의 배포 환경 변수 `RELEASE_REPO`를 `MyAppStore`로 바꾸고 다시 배포합니다.
+4. 휴대폰에서 새 버전 안내와 다운로드가 되는지 확인합니다.
+5. 확인이 끝나면 `MYAPP_RELEASE_TOKEN` secret과 해당 토큰을 폐기합니다.
+
+기존 릴리즈는 MyApp에 그대로 두므로, 스토어의 FoodPay 버전 이력은 전환 이후 버전부터 시작합니다.
+
+### NotifyOn
+
+```text
+- APP_SLUG: notifyon
+- APP_NAME: NotifyOn
+- 참고: versionCode가 github.run_number이므로 기존 release.yml을 그대로 고칠 것. 지금은 본문에 설치 안내와 자동 생성 노트가 들어가므로 변경 내역만 남길 것. 1.0.0-beta.1 같은 버전으로 pre-release를 구분하던 방식은 입력값으로 바꿀 것.
+```
+
+### QRSend
+
+```text
+- APP_SLUG: qrsend
+- APP_NAME: QRSend
+- 참고: 안드로이드 프로젝트는 android/에 있고, 한 워크플로가 PC 앱과 APK를 함께 빌드한다. PC 앱은 기존대로 이 저장소에, APK는 MyAppStore에 게시할 것. versionCode가 github.run_number이므로 워크플로 파일을 나누지 말 것. 바코드 처리에 쓰는 libcimbar(MPL-2.0)의 라이선스와 소스 안내는 MyAppStore 릴리즈 본문 끝에도 한 줄로 남길 것.
+```
+
+### QRGitSync
+
+```text
+- APP_SLUG: qrgitsync
+- APP_NAME: QRGitSync
+- 참고: 안드로이드 프로젝트는 android/에 있고, 한 워크플로가 PC 앱과 APK를 함께 빌드한다. PC 앱은 기존대로 이 저장소에, APK는 MyAppStore에 게시할 것. versionCode가 github.run_number이므로 워크플로 파일을 나누지 말 것. 바코드 처리에 쓰는 libcimbar(MPL-2.0)의 라이선스와 소스 안내는 MyAppStore 릴리즈 본문 끝에도 한 줄로 남길 것.
+```
+
+### family-find (가족 위치)
+
+```text
+- APP_SLUG: family-find
+- APP_NAME: FamilyFind
+- 참고: versionCode가 github.run_number이므로 기존 release.yml을 그대로 고칠 것. google-services.json과 NCP_CLIENT_ID를 secret에서 받는 기존 방식을 유지할 것.
+```
+
+### site-manager-app (사이트 관리)
+
+```text
+- APP_SLUG: site-manager
+- APP_NAME: SiteManager
+- 참고: 서명 secret 이름이 SIGNING_으로 시작한다. 수동 실행은 지금 버전이 0.0.0-ci.N이고 빌드만 하므로, 버전을 입력받아 게시까지 할 수 있게 할 것. .sha256 파일은 MyAppStore에 올리지 말 것. versionCode 계산 방식은 유지할 것.
+```
+
+### tplus-widget (tplus 잔여량)
+
+```text
+- APP_SLUG: tplus-widget
+- APP_NAME: TplusWidget
+- 참고: 워크플로 파일은 android.yml이다. 버전이 1.0.{실행 번호}이고 versionCode도 실행 번호이므로 기존 파일과 버전 방식을 유지할 것. 지금은 main에 푸시할 때마다 릴리즈가 게시되므로, 푸시와 PR에서는 빌드만 하고 게시는 수동 실행에서만 할 것. 서명 키가 없으면 debug APK를 대신 올리는 동작은 없앨 것. debug APK는 게시하지 말 것.
+```
+
+### ForwardNotify
+
+```text
+- APP_SLUG: forward-notify
+- APP_NAME: ForwardNotify
+- 참고: 기본 브랜치가 master다. build.gradle.kts의 버전을 올리고 커밋하는 기존 방식을 유지할 것. applicationId가 NoticeSaveDB와 같은 com.noticesavedb.app이므로, 다른 작업 전에 의도한 것인지 나에게 확인할 것.
+```
+
+### NoticeSaveDB
+
+```text
+- APP_SLUG: notice-save-db
+- APP_NAME: NoticeSaveDB
+- 참고: 버전은 build.gradle.kts에 적힌 값을 사용한다. debug APK도 함께 빌드하지만 게시하지 말 것. 서명 secret이 아직 하나도 등록되어 있지 않으므로 필요한 목록을 알려줄 것. applicationId가 ForwardNotify와 같은 com.noticesavedb.app이므로, 다른 작업 전에 의도한 것인지 나에게 확인할 것.
+```
+
+### 새 앱
+
+```text
+- APP_SLUG: {소문자 영문, 숫자, 하이픈. 다른 앱과 겹치지 않게}
+- APP_NAME: {영문 앱 이름, 공백 없음}
+- 참고: 릴리즈 워크플로와 서명 설정이 없으면 새로 만들 것. 서명 키는 직접 만들지 말고 만드는 명령을 알려줄 것.
+```
+
+> 서명 키를 잃어버리면 기존 사용자가 앱을 업데이트할 수 없습니다. 키 파일과 비밀번호는 저장소가 아닌 안전한 곳에 백업하세요.
