@@ -27,7 +27,7 @@ export function AdminEdit() {
 
   return (
     <div className="wrap">
-      <nav><a className="back" href={withBase('admin/')}><Glyph name="back" />앱 정보</a></nav>
+      <nav><a className="back" href={withBase('admin/')}><Glyph name="back" />앱 정보 관리</a></nav>
       {data && token ? (
         <Editor key={data.loaded.revision} token={token} data={data} onSaved={load} />
       ) : (

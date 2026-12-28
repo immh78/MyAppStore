@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { GitHubError, listApps, verifyToken, type AdminApp } from '../../lib/admin/github';
 import { clearToken, getToken, setToken } from '../../lib/admin/session';
 import { withBase } from '../../lib/url';
-import { AppIcon, messageOf } from './shared';
+import { AppIcon, Glyph, messageOf } from './shared';
 
 export function AdminHome() {
   const [token, setCurrent] = useState(getToken);
@@ -18,6 +18,10 @@ export function AdminHome() {
     <Login notice={notice} onLogin={(t) => { setToken(t); setCurrent(t); }} />
   );
 }
+
+const StoreLink = () => (
+  <nav><a className="back" href={withBase('/')}><Glyph name="back" />MyAppStore</a></nav>
+);
 
 function Login({ notice, onLogin }: { notice: string; onLogin: (token: string) => void }) {
   const [value, setValue] = useState('');
@@ -41,7 +45,7 @@ function Login({ notice, onLogin }: { notice: string; onLogin: (token: string) =
 
   return (
     <div className="wrap">
-      <header className="admin-head">MyAppStore 관리</header>
+      <header className="admin-head"><StoreLink /></header>
       <main className="stack gap-l" style={{ paddingTop: 48 }}>
         <h1 className="title">GitHub 토큰으로 시작하세요</h1>
         <form className="stack gap-m" onSubmit={submit}>
@@ -85,12 +89,12 @@ function AppList({ token, onLogout }: { token: string; onLogout: (message?: stri
   return (
     <div className="wrap">
       <header className="admin-head">
-        MyAppStore 관리
+        <StoreLink />
         <button className="text-button" onClick={() => onLogout()}>로그아웃</button>
       </header>
       <main className="stack gap-l" style={{ paddingTop: 16 }}>
         <div>
-          <h1 className="title">앱 정보</h1>
+          <h1 className="title">앱 정보 관리</h1>
           <p className="muted">릴리즈가 올라온 앱이 자동으로 나타납니다.</p>
         </div>
         {error ? (

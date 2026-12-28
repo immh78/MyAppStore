@@ -1,5 +1,5 @@
-.admin-head { min-height: 48px; display: flex; align-items: center; justify-content: space-between; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-.text-button { min-height: 44px; padding: 0 4px; border: 0; background: none; font-size: 15px; font-weight: 600; letter-spacing: 0; cursor: pointer; }
+.admin-head { min-height: 48px; display: flex; align-items: center; justify-content: space-between; }
+.text-button { min-height: 44px; padding: 0 4px; border: 0; background: none; font-size: 15px; font-weight: 600; cursor: pointer; }
 .link { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); font-size: 15px; font-weight: 600; text-decoration: underline; }
 .gap-s { gap: 8px; }
 .gap-m { gap: 16px; }
