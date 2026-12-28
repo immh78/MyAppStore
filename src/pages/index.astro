@@ -1,0 +1,49 @@
+---
+import AppIcon from '../components/AppIcon.astro';
+import Base from '../layouts/Base.astro';
+import { formatDate } from '../lib/format';
+import { getApps } from '../lib/store';
+import { withBase } from '../lib/url';
+
+const apps = await getApps();
+---
+
+<Base title="MyAppStore">
+  <header>
+    <div class="inner">
+      <h1>MyAppStore</h1>
+      <p>앱 {apps.length}개, 최근 업데이트순</p>
+    </div>
+  </header>
+  <main class="wrap">
+    {apps.length === 0 && <p style="padding-top: 24px">아직 배포된 앱이 없습니다.</p>}
+    <ul aria-label="전체 앱">
+      {
+        apps.map((app) => (
+          <li class="row">
+            <a class="row-main" href={withBase(`apps/${app.slug}/`)}>
+              <AppIcon app={app} size={60} />
+              <span class="row-text">
+                <strong>{app.name}</strong>
+                {app.summary && <span>{app.summary}</span>}
+                <span class="muted">
+                  {app.latest.version}, {formatDate(app.latest.publishedAt)}
+                </span>
+              </span>
+            </a>
+            <a class="button small" href={app.latest.downloadUrl} aria-label={`${app.name} APK 받기`}>
+              받기
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</Base>
+
+<style>
+  header { background: var(--pine); color: var(--on-pine); }
+  .inner { max-width: 480px; margin: 0 auto; padding: 28px 20px 24px; }
+  h1 { font-size: 32px; line-height: 1.25; font-weight: 700; letter-spacing: -0.03em; }
+  header p { margin-top: 4px; font-size: 15px; color: var(--on-pine-muted); }
+</style>

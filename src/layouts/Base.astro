@@ -1,0 +1,32 @@
+---
+import '../styles/global.css';
+import { withBase } from '../lib/url';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** 토큰을 다루는 관리자 화면. 검색에서 제외하고 연결할 수 있는 주소를 제한한다. */
+  admin?: boolean;
+}
+const { title, description = '직접 만든 안드로이드 앱을 받는 곳', admin = false } = Astro.props;
+const csp =
+  "connect-src https://api.github.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#123B2E" />
+    <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
+    {admin && <meta name="robots" content="noindex" />}
+    {admin && <meta name="referrer" content="no-referrer" />}
+    {admin && import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={csp} />}
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

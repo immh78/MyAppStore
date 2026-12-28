@@ -1,0 +1,28 @@
+.admin-head { min-height: 48px; display: flex; align-items: center; justify-content: space-between; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.text-button { min-height: 44px; padding: 0 4px; border: 0; background: none; font-size: 15px; font-weight: 600; letter-spacing: 0; cursor: pointer; }
+.link { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); font-size: 15px; font-weight: 600; text-decoration: underline; }
+.gap-s { gap: 8px; }
+.gap-m { gap: 16px; }
+.gap-l { gap: 28px; }
+.label { font-size: 15px; line-height: 1.45; font-weight: 600; }
+.input { width: 100%; min-height: 52px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; }
+textarea.input { min-height: 140px; line-height: 1.6; resize: vertical; }
+.divided { border-top: 1px solid var(--line); padding-top: 20px; }
+.notice { padding: 14px 16px; border-radius: 12px; background: #f6e6bc; color: #3d2f06; font-size: 14px; line-height: 1.6; }
+.error { color: var(--danger); font-size: 15px; font-weight: 600; }
+.success { color: #0a5a40; font-size: 15px; font-weight: 600; }
+.badge-text { flex: none; }
+
+.file { position: relative; cursor: pointer; }
+.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file[aria-disabled='true'] { opacity: 0.5; pointer-events: none; }
+.icon-row { display: flex; align-items: center; gap: 16px; }
+
+.shot-list { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; margin: -5px -20px; padding: 5px 20px; }
+.shot { flex: none; width: 132px; }
+.shot img { display: block; width: 132px; height: 264px; object-fit: contain; border-radius: 14px; background: #d5ded9; }
+.shot-tools { display: flex; }
+.icon-button { width: 44px; height: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.icon-button:disabled { opacity: 0.3; cursor: default; }
+.icon-button.danger { color: var(--danger); }
+.shot-add { flex: none; width: 132px; height: 264px; border: 1px dashed var(--line-strong); border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; }

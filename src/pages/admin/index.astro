@@ -1,0 +1,9 @@
+---
+import { AdminHome } from '../../components/admin/AdminHome';
+import Base from '../../layouts/Base.astro';
+import '../../styles/admin.css';
+---
+
+<Base title="앱 정보 관리 - MyAppStore" admin>
+  <AdminHome client:only="react" />
+</Base>

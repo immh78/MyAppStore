@@ -1,0 +1,25 @@
+---
+import { fallbackIcon } from '../lib/icon';
+import type { App } from '../lib/types';
+import { withBase } from '../lib/url';
+
+interface Props {
+  app: Pick<App, 'slug' | 'name' | 'icon'>;
+  size: number;
+}
+const { app, size } = Astro.props;
+const { letter, background, color } = fallbackIcon(app.slug, app.name);
+const box = `width:${size}px;height:${size}px;border-radius:${size / 4}px;`;
+---
+
+{
+  app.icon ? (
+    <span class="app-icon" style={box}>
+      <img src={withBase(app.icon)} alt="" width={size} height={size} />
+    </span>
+  ) : (
+    <span class="app-icon" aria-hidden="true" style={`${box}font-size:${size * 0.44}px;background:${background};color:${color}`}>
+      {letter}
+    </span>
+  )
+}

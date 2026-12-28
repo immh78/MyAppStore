@@ -1,0 +1,9 @@
+---
+import { AdminEdit } from '../../components/admin/AdminEdit';
+import Base from '../../layouts/Base.astro';
+import '../../styles/admin.css';
+---
+
+<Base title="앱 정보 등록 - MyAppStore" admin>
+  <AdminEdit client:only="react" />
+</Base>

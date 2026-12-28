@@ -1,0 +1,28 @@
+---
+import { formatDate } from '../lib/format';
+import type { AppVersion } from '../lib/types';
+
+interface Props {
+  appName: string;
+  version: AppVersion;
+}
+const { appName, version } = Astro.props;
+const [summary] = version.notes.split('\n');
+---
+
+<li>
+  <div>
+    <p class="head"><strong>{version.version}</strong><span class="muted">{formatDate(version.publishedAt)}</span></p>
+    {summary && <p class="notes">{summary}</p>}
+  </div>
+  <a href={version.downloadUrl} aria-label={`${appName} ${version.version} APK 받기`}>받기</a>
+</li>
+
+<style>
+  li { border-top: 1px solid var(--line); padding: 12px 0; display: flex; align-items: center; gap: 12px; }
+  div { flex: 1 1 0; min-width: 0; }
+  .head { display: flex; align-items: baseline; gap: 10px; }
+  strong { font-size: 17px; font-weight: 600; }
+  .notes { font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+  a { flex: none; min-width: 56px; min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 15px; font-weight: 600; }
+</style>

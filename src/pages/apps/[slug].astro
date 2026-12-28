@@ -1,0 +1,122 @@
+---
+import AppIcon from '../../components/AppIcon.astro';
+import BackLink from '../../components/BackLink.astro';
+import VersionRow from '../../components/VersionRow.astro';
+import Base from '../../layouts/Base.astro';
+import { formatDate, formatSize } from '../../lib/format';
+import { getApps } from '../../lib/store';
+import type { App } from '../../lib/types';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  return (await getApps()).map((app) => ({ params: { slug: app.slug }, props: { app } }));
+}
+
+const { app } = Astro.props as { app: App };
+const VISIBLE = 5;
+const recent = app.previous.slice(0, VISIBLE);
+const older = app.previous.slice(VISIBLE);
+---
+
+<Base title={`${app.name} - MyAppStore`} description={app.summary}>
+  <div class="wrap">
+    <BackLink href={withBase('/')}>MyAppStore</BackLink>
+    <main class="stack">
+      <section class="stack intro">
+        <div class="identity">
+          <AppIcon app={app} size={72} />
+          <div>
+            <h1 class="title">{app.name}</h1>
+            {app.summary && <p>{app.summary}</p>}
+          </div>
+        </div>
+        <p class="version" aria-label={`최신 버전 ${app.latest.version}`}>{app.latest.version}</p>
+        <a class="button" href={app.latest.downloadUrl}>APK 받기</a>
+        <dl>
+          <div><dt>출시일</dt><dd>{formatDate(app.latest.publishedAt)}</dd></div>
+          <div><dt>용량</dt><dd>{formatSize(app.latest.size)}</dd></div>
+          {app.category && <div><dt>분류</dt><dd>{app.category}</dd></div>}
+        </dl>
+        <details class="help">
+          <summary>설치가 막힐 때</summary>
+          <p>안드로이드가 설치를 막으면 안내 창에서 설정을 열고, 사용 중인 브라우저의 ‘이 출처 허용’을 켠 뒤 받은 파일을 다시 여세요.</p>
+        </details>
+      </section>
+
+      {
+        app.screenshots.length > 0 && (
+          <section class="shots" aria-label="스크린샷" tabindex="0">
+            {app.screenshots.map((src, i) => (
+              <img src={withBase(src)} alt={`${app.name} 스크린샷 ${i + 1}`} loading="lazy" />
+            ))}
+          </section>
+        )
+      }
+
+      {
+        app.description && (
+          <section>
+            <h2 class="subtitle">앱 소개</h2>
+            <p class="text">{app.description}</p>
+          </section>
+        )
+      }
+
+      {
+        app.latest.notes && (
+          <section>
+            <h2 class="subtitle">새로운 내용</h2>
+            <p class="text">{app.latest.notes}</p>
+          </section>
+        )
+      }
+
+      {
+        recent.length > 0 && (
+          <section>
+            <h2 class="subtitle">이전 버전</h2>
+            <ul class="versions">
+              {recent.map((v) => <VersionRow appName={app.name} version={v} />)}
+            </ul>
+            {older.length > 0 && (
+              <details class="older">
+                <summary>
+                  <span class="more">이전 버전 {older.length}개 더 보기</span>
+                  <span class="less">접기</span>
+                </summary>
+                <ul>
+                  {older.map((v) => <VersionRow appName={app.name} version={v} />)}
+                </ul>
+              </details>
+            )}
+          </section>
+        )
+      }
+    </main>
+  </div>
+</Base>
+
+<style>
+  main { gap: 36px; padding-top: 16px; }
+  .intro { gap: 24px; }
+  .identity { display: flex; align-items: center; gap: 16px; }
+  .identity > div { min-width: 0; }
+  .identity p { color: var(--ink-muted); }
+  .version { margin-left: -4px; font-size: clamp(56px, 21vw, 84px); line-height: 1; font-weight: 600; letter-spacing: -0.05em; color: var(--pine); }
+  .intro .button { min-height: 56px; font-size: 17px; }
+  dl { display: flex; gap: 16px; }
+  dl div { flex: 1 1 0; min-width: 0; }
+  dt { font-size: 14px; color: var(--ink-muted); }
+  dd { font-weight: 600; }
+  .help { border: solid var(--line); border-width: 1px 0; }
+  .help summary { min-height: 48px; line-height: 48px; font-weight: 600; cursor: pointer; }
+  .help p { padding-bottom: 16px; font-size: 15px; line-height: 1.6; color: var(--ink-soft); }
+  .shots { display: flex; gap: 12px; overflow-x: auto; margin: 0 -20px; padding: 0 20px; }
+  .shots img { flex: none; height: 336px; width: auto; max-width: 80vw; object-fit: contain; border-radius: 14px; background: #d5ded9; }
+  .text { margin-top: 8px; line-height: 1.65; white-space: pre-line; }
+  .versions { margin-top: 12px; }
+  .older summary { margin-top: 8px; min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #8fa198; border-radius: 12px; font-weight: 600; cursor: pointer; list-style: none; }
+  .older summary::-webkit-details-marker { display: none; }
+  .older ul { margin-top: 12px; }
+  .older:not([open]) .less, .older[open] .more { display: none; }
+</style>

@@ -26,17 +26,18 @@
 
 ## 기술 스택
 
-- Next.js (App Router, `output: 'export'`) + TypeScript
+- Astro 7 (정적 출력) + TypeScript. Node 22.23.4 이상(`.nvmrc` 참고)
+- 관리자 화면만 React. 스토어 화면에는 클라이언트 JS를 넣지 않는다. 펼치기 같은 동작은 `<details>`로 처리한다.
+- 글꼴은 IBM Plex Sans KR을 `@fontsource`로 직접 제공한다. 외부 글꼴 서버를 쓰지 않는다.
 - 배포: GitHub Pages + GitHub Actions
 - DB: 사용하지 않는다. 꼭 필요한 기능이 생기면 먼저 사용자와 상의하고, 도입한다면 Supabase를 쓴다.
 
-### 정적 내보내기 제약
+### 정적 사이트 제약
 
-- Route Handler로 만드는 API, Server Actions, 미들웨어, ISR(`revalidate`), `cookies()`/`headers()`를 쓰지 않는다.
-- 사이트가 `https://immh78.github.io/MyAppStore/` 하위 경로에 있으므로 `basePath: '/MyAppStore'`와 `trailingSlash: true`를 설정한다.
-- `basePath`는 `next/link`에는 자동으로 붙지만 `<img src>`와 직접 만든 `fetch` 주소에는 붙지 않는다. 공용 헬퍼로 붙인다.
-- 이미지 최적화 서버가 없으므로 `images.unoptimized: true`를 설정한다.
-- `/apps/[slug]`는 `generateStaticParams`로 모든 앱을 미리 생성하고 `dynamicParams = false`로 둔다.
+- SSR 어댑터, API 엔드포인트, Astro Actions, 미들웨어, 서버 아일랜드를 쓰지 않는다.
+- 사이트가 `https://immh78.github.io/MyAppStore/` 하위 경로에 있으므로 `base: '/MyAppStore'`, `trailingSlash: 'always'`로 설정했다.
+- Astro는 링크와 이미지 주소에 `base`를 자동으로 붙이지 않는다. **내부 주소에는 항상 `src/lib/url.ts`의 `withBase()`를 쓴다.**
+- `/apps/[slug]/`는 `getStaticPaths`로 모든 앱을 미리 생성한다.
 
 ## 릴리즈 규칙
 
@@ -81,7 +82,7 @@ public/content/apps/{slug}/
 - **최신 버전은 slug별로 묶은 뒤 semver를 숫자로 비교해 정한다.** API 응답은 버전순이 아니며(`v1.9.0`이 `v1.22.3`보다 먼저 온다), 문자열 비교도 틀린다.
 - **`/releases/latest`를 쓰지 않는다.** 저장소 전체에서 하나만 반환하므로 앱별 최신 버전을 알 수 없다.
 - **출시일은 `published_at`을 쓴다.** `created_at`은 태그가 가리키는 스토어 커밋의 날짜라서 앱 출시일과 관계가 없다.
-- slug에 하이픈이 들어갈 수 있으므로 태그는 끝에서부터 파싱한다: `/^(.+)-v(\d+)\.(\d+)\.(\d+)$/`
+- slug에 하이픈이 들어갈 수 있으므로 태그는 끝에서부터 파싱한다: `/^(.+)-v(\d+)\.(\d+)\.(\d+)$/`. slug는 URL과 폴더 이름으로 쓰므로 소문자 영문, 숫자, 하이픈만 허용한다.
 - `draft`와 `prerelease`는 최신 버전 선정과 버전 이력에서 제외한다.
 - APK는 이름이 `.apk`로 끝나는 asset으로 찾는다. 없는 릴리즈는 제외한다.
 - 릴리즈 목록은 `per_page=100`으로 요청하고 마지막 페이지까지 모두 읽는다. 릴리즈는 모든 앱이 공유하므로 빠르게 늘어난다.
@@ -125,8 +126,8 @@ public/content/apps/{slug}/
 
 - 화면 주소는 누구나 열 수 있다. 실제 보호는 토큰 권한이 담당하므로 화면에 비밀 정보를 두지 않는다.
 - 토큰은 `sessionStorage`에만 보관하고 로그아웃 버튼으로 지울 수 있게 한다. `immh78.github.io`의 다른 Pages 사이트와 저장 공간을 공유하므로 `localStorage`에는 저장하지 않는다.
-- 토큰을 URL, 로그, 오류 메시지에 넣지 않는다. 이 사이트에 외부 스크립트(분석, 광고 등)를 추가하지 않는다.
-- 앱 목록은 릴리즈 태그에서 만들고, 앱 정보가 없는 앱은 "미등록"으로 표시한다. slug를 직접 입력받지 않는다.
+- 토큰을 URL, 로그, 오류 메시지에 넣지 않는다. 이 사이트에 외부 스크립트(분석, 광고 등)를 추가하지 않는다. 관리자 화면은 CSP로 연결 대상을 `api.github.com`으로 제한한다.
+- 앱 목록은 릴리즈 태그에서 만들고, 앱 정보가 없는 앱은 "미등록"으로 표시한다. 시험 배포(pre-release)만 있는 앱도 미리 등록할 수 있게 포함한다. slug를 직접 입력받지 않는다.
 - 현재 값은 배포된 사이트가 아니라 GitHub API로 `main` 브랜치에서 읽는다. 사이트는 재빌드 전이라 오래된 값일 수 있다.
 - 이미지는 브라우저에서 줄이고 WebP로 변환한 뒤 올린다. 아이콘은 512x512, 스크린샷은 긴 변 1600px 이하.
 - 한 번의 저장은 Git Data API(blob → tree → commit → ref)로 **커밋 하나**에 담는다. 파일마다 커밋하면 빌드가 여러 번 실행된다.
@@ -138,39 +139,55 @@ public/content/apps/{slug}/
 
 | 경로 | 내용 |
 |---|---|
-| `/` | 앱 목록: 아이콘, 이름, 한 줄 설명, 최신 버전, 업데이트 날짜. 최근 업데이트순 |
+| `/` | **메인화면. 전체 앱 목록**: 아이콘, 이름, 한 줄 설명, 최신 버전, 업데이트 날짜, 받기 버튼. 최근 업데이트순 |
 | `/apps/[slug]` | 앱 상세: 설치 버튼, 버전, 용량, 출시일, 설명, 스크린샷, 최신 변경 내역, 이전 버전 목록과 다운로드 |
 | `/admin` | 토큰 입력, 앱 목록(등록/미등록) |
 | `/admin/edit?app={slug}` | 앱 정보 등록과 수정. 재빌드 전의 새 앱도 열 수 있도록 쿼리로 받는다 |
 
 - **모바일 전용 웹앱이다.** 기준 화면은 안드로이드 휴대폰(폭 390px)이며, 360px에서도 깨지지 않아야 한다. PC용 레이아웃은 만들지 않는다. 넓은 화면에서는 같은 화면을 최대 폭 480px로 가운데에 표시한다.
 - 화면 디자인: https://claude.ai/artifact/XgCxfEJN9haVjSKyHvtH3J (스토어와 관리자 화면 포함)
+- 스토어를 열면 바로 메인화면이 나온다. 소개 화면이나 로그인을 먼저 보여주지 않는다. 특정 앱을 크게 강조하지 않고 모든 앱을 같은 크기로 한 목록에 표시한다.
+- 목록의 앱을 누르면 상세 화면으로 이동하고, 받기 버튼은 최신 APK를 바로 내려받는다.
+- 디자인의 "이전 홈 시안" 화면은 참고용이며 구현하지 않는다.
 - UI 문구는 한국어, 날짜는 한국 시간(`Asia/Seoul`) 기준으로 표시한다.
-- 없는 주소는 `not-found.tsx`로 만든 `404.html`이 처리한다.
+- 없는 주소는 `src/pages/404.astro`로 만든 `404.html`이 처리한다.
 - 스토어 화면에서 관리자 화면으로 가는 링크는 두지 않는다.
 - 웹에서는 기기에 설치된 버전을 알 수 없다. "업데이트 있음" 같은 표시를 만들지 않는다.
 
 ## 코드 구조
 
-아직 코드가 없는 초기 상태다. 아래 구조로 시작한다.
-
 ```
 .github/workflows/
-  deploy.yml              # Pages 배포
+  deploy.yml              # 테스트, 빌드, Pages 배포
   release-changed.yml     # 릴리즈가 바뀌면 deploy.yml 실행
 public/content/apps/      # 앱 정보 (관리자 화면이 커밋)
 src/
-  app/                    # 라우트
-  components/             # UI 컴포넌트
+  pages/                  # 라우트
+  layouts/Base.astro      # 공통 HTML, 관리자 화면의 CSP
+  components/             # 스토어 컴포넌트 (.astro)
+  components/admin/       # 관리자 화면 (React)
+  styles/                 # global.css(색상 변수, 공통), admin.css
   lib/
+    types.ts
     releases.ts           # 릴리즈 조회 (빌드와 관리자 화면 공용)
     content.ts            # 빌드할 때 앱 정보 파일 읽기
     catalog.ts            # 릴리즈 + 앱 정보 → 앱 목록 변환 (순수 함수)
+    store.ts              # 위 셋을 묶어 화면에 앱 목록 제공
     admin/                # 토큰, 이미지 변환, 커밋 (브라우저 전용)
-    types.ts
+tests/
 ```
 
-- 화면은 `catalog.ts`가 만든 타입만 사용하고 GitHub 응답 형식에 직접 의존하지 않는다.
-- 태그 파싱, 버전 비교, 최신 버전 선정, 본문 정리는 단위 테스트를 작성한다.
+- 화면은 `types.ts`의 `App`만 사용하고 GitHub 응답 형식에 직접 의존하지 않는다.
+- 태그 파싱, 버전 비교, 최신 버전 선정, 본문 정리, 관리자 저장 로직은 단위 테스트를 유지한다.
 
-프로젝트를 생성하면 이 절에 실제 개발, 빌드, 린트, 테스트 명령을 추가한다.
+## 명령
+
+| 명령 | 용도 |
+|---|---|
+| `npm run dev` | 개발 서버 (`http://localhost:4321/MyAppStore/`) |
+| `npm test` | 단위 테스트 |
+| `npm run check` | 타입 검사 |
+| `npm run build` | `dist/`에 빌드 |
+| `npm run preview` | 빌드 결과 확인 |
+
+이 저장소에 아직 정식 릴리즈가 없으면 빌드는 의도적으로 실패하고, 개발 서버는 빈 목록을 보여준다. 실제 데이터로 화면을 확인하려면 `.env`에 `RELEASE_REPO=immh78/MyApp`을 넣어 이전 저장소를 읽는다. 배포 워크플로에는 `RELEASE_REPO`를 설정하지 않는다.
