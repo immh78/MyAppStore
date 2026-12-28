@@ -22,6 +22,8 @@ const csp =
     <meta name="description" content={description} />
     <meta name="theme-color" content="#123B2E" />
     <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
+    <link rel="apple-touch-icon" href={withBase('icons/apple-touch-icon.png')} />
+    <link rel="manifest" href={withBase('manifest.webmanifest')} />
     {admin && <meta name="robots" content="noindex" />}
     {admin && <meta name="referrer" content="no-referrer" />}
     {admin && import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={csp} />}
