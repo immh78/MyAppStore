@@ -7,7 +7,21 @@
 GitHub Actions로 APK 빌드  →  Releases에 태그로 구분해 게시  →  스토어 사이트 자동 갱신
 ```
 
-이 문서는 **각 앱 프로젝트에 배포 워크플로를 넣을 때 Claude Code에 줄 프롬프트**를 담고 있습니다.
+이 문서는 **각 앱 프로젝트에 배포 워크플로를 넣는 방법**을 담고 있습니다. 앱 프로젝트에서 Claude Code를 열고 아래처럼 요청합니다.
+
+```text
+github action workflow를 아래 문서를 참고하여 수정
+https://raw.githubusercontent.com/immh78/MyAppStore/refs/heads/main/README.md
+```
+
+## 이 문서를 참고해 작업하는 Claude Code에게
+
+사용자가 앱 프로젝트에서 이 문서의 주소를 주고 워크플로 수정을 요청했다면 다음 순서로 진행한다.
+
+1. 문서를 요약본이 아닌 원문으로 읽는다. 예: `curl -fsSL {이 문서 주소}`
+2. `git remote get-url origin`의 저장소 이름으로 [앱별 값](#앱별-값)에서 해당 앱을 찾는다. 없거나 확실하지 않으면 APP_SLUG와 APP_NAME을 제안하고 사용자에게 확인받는다.
+3. FoodPay는 [전용 프롬프트](#foodpay-myapp에서-전환)를, 나머지는 앱별 값을 넣은 [공통 프롬프트](#공통-프롬프트)를 따른다.
+4. 작업을 마칠 때 [토큰 등록](#2-앱-저장소에-토큰-등록-앱마다)을 보고 `MYAPPSTORE_RELEASE_TOKEN` 등록 방법을 안내한다. 이 문서의 링크만 주지 말고, 실제 저장소 이름을 넣은 명령과 주소를 답변에 직접 적는다.
 
 ## 사용 순서
 
@@ -17,28 +31,61 @@ GitHub Actions로 APK 빌드  →  Releases에 태그로 구분해 게시  →  
 
 **게시용 토큰을 만듭니다.** 앱 저장소의 기본 토큰으로는 다른 저장소에 릴리즈를 만들 수 없습니다.
 
-1. GitHub → Settings → Developer settings → Fine-grained tokens에서 새 토큰을 만듭니다.
-2. Repository access는 `immh78/MyAppStore` 하나만 선택합니다.
-3. Permissions → Contents를 `Read and write`로 설정합니다.
-4. 만료일을 정하고, 만료 전에 각 앱 저장소의 값을 교체합니다.
+1. [토큰 만들기](https://github.com/settings/personal-access-tokens/new) 화면을 엽니다. (GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens)
+2. Token name에 `MyAppStore release`처럼 용도를 적고 Expiration에서 만료일을 정합니다.
+3. Repository access에서 `Only select repositories`를 고르고 `immh78/MyAppStore` **하나만** 선택합니다. 앱 저장소가 아닙니다.
+4. Permissions의 Repository permissions에서 Contents를 `Read and write`로 설정합니다.
+5. 토큰을 만들고 `github_pat_`로 시작하는 값을 복사합니다. **이 값은 만든 직후에만 볼 수 있습니다.**
 
-> 이 토큰은 릴리즈뿐 아니라 스토어 코드도 수정할 수 있습니다. Actions secret 외의 곳에 저장하지 마세요.
+토큰 하나를 모든 앱 저장소에 등록해 쓸 수 있습니다. 값을 잃어버렸으면 새 토큰을 만듭니다. 기존 토큰을 재발급(Regenerate)하면 이전 값은 무효가 되므로, 이미 등록한 앱 저장소의 값도 모두 바꿔야 합니다.
+
+> 이 토큰은 릴리즈뿐 아니라 스토어 코드도 수정할 수 있습니다. Actions secret 외의 곳에 저장하지 말고, Claude Code 대화창에도 붙여넣지 마세요.
 
 ### 2. 앱 저장소에 토큰 등록 (앱마다)
 
-아래 명령을 실행하고 토큰을 붙여넣습니다. 토큰을 명령에 직접 쓰지 않습니다.
+각 앱 저장소에 `MYAPPSTORE_RELEASE_TOKEN`이라는 이름으로 등록합니다. 두 방법 중 하나만 하면 됩니다.
+
+**먼저 등록 여부를 확인합니다.** 목록에 이름이 있으면 이미 등록된 것입니다. 값은 표시되지 않습니다.
 
 ```
-gh secret set MYAPPSTORE_RELEASE_TOKEN --repo immh78/{앱 저장소}
+gh secret list --repo immh78/{앱 저장소}
 ```
+
+**방법 A. gh로 등록**
+
+1. Claude Code가 아닌 **별도의 터미널**을 엽니다. 처음 쓴다면 `gh auth login`으로 로그인합니다.
+2. 아래 명령을 실행합니다.
+
+   ```
+   gh secret set MYAPPSTORE_RELEASE_TOKEN --repo immh78/{앱 저장소}
+   ```
+
+3. 값을 묻는 줄이 나오면 토큰을 붙여넣고 Enter를 누릅니다. 명령 기록에 남지 않도록 `--body`로 토큰을 직접 쓰지 않습니다.
+
+**방법 B. GitHub 웹에서 등록**
+
+1. `https://github.com/immh78/{앱 저장소}/settings/secrets/actions/new`를 엽니다. (앱 저장소 → Settings → Secrets and variables → Actions → New repository secret)
+2. Name에 `MYAPPSTORE_RELEASE_TOKEN`을 입력합니다.
+3. Secret에 토큰을 붙여넣고 `Add secret`을 누릅니다.
+
+`Variables` 탭이 아니라 `Secrets` 탭에 등록해야 합니다. 토큰을 교체할 때는 방법 A를 다시 실행하거나, 웹의 목록에서 연필 아이콘을 눌러 새 값을 넣습니다.
+
+**등록했는데 배포가 실패한다면**
+
+| 증상 | 확인할 것 |
+|---|---|
+| 토큰이 없다고 나옴 | secret 이름의 오타, MyAppStore가 아닌 앱 저장소에 등록했는지 |
+| `401` 또는 `Bad credentials` | 토큰이 만료·폐기되었거나 값이 잘못 복사됨 |
+| `403` 또는 `Resource not accessible` | Contents 권한이 `Read and write`인지, 선택한 저장소가 MyAppStore인지 |
 
 서명 키 관련 secret은 앱마다 이름이 다릅니다. 이미 있으면 그대로 쓰고, 없으면 작업이 끝난 뒤 Claude Code가 알려주는 목록대로 등록합니다.
 
 ### 3. 프롬프트 실행 (앱마다)
 
 1. 앱 프로젝트 폴더에서 `git pull`로 최신 상태를 받고 Claude Code를 엽니다.
-2. [공통 프롬프트](#공통-프롬프트)를 복사합니다.
-3. 맨 위 `앱 정보`를 [앱별 값](#앱별-값)으로 바꿔 실행합니다. FoodPay만 [전용 프롬프트](#foodpay-myapp에서-전환)를 씁니다.
+2. 문서 맨 위의 짧은 프롬프트를 실행합니다. Claude Code가 이 문서에서 앱에 맞는 값을 찾아 진행합니다.
+
+직접 지정하고 싶으면 [공통 프롬프트](#공통-프롬프트)를 복사해 `앱 정보`를 [앱별 값](#앱별-값)으로 바꿔 실행합니다. FoodPay만 [전용 프롬프트](#foodpay-myapp에서-전환)를 씁니다.
 
 ### 4. 시험 배포
 
@@ -122,13 +169,22 @@ VERSION, PRERELEASE, NOTES_FILE, DIST_PATH는 앞 단계의 결과에 맞게 연
 - 이미 게시된 릴리즈와 태그는 삭제하지 않는다.
 - 앱이나 문서가 이 저장소의 릴리즈 주소를 쓰고 있으면 바꾸기 전에 나에게 알리고 확인받는다.
 
+# MYAPPSTORE_RELEASE_TOKEN 안내
+- gh를 쓸 수 있으면 gh secret list로 이 저장소에 등록되어 있는지 확인하고 결과를 알려준다. 등록되어 있으면 등록 방법은 생략한다.
+- 등록되어 있지 않거나 확인할 수 없으면 아래를 실제 저장소 이름을 넣어 안내한다.
+  1. 토큰이 없을 때: https://github.com/settings/personal-access-tokens/new 에서 Repository access는 immh78/MyAppStore 하나만, Contents는 Read and write로 만든다. 다른 앱에 등록한 토큰의 값을 갖고 있으면 그대로 써도 된다.
+  2. gh로 등록: 별도의 터미널에서 gh secret set MYAPPSTORE_RELEASE_TOKEN --repo {소유자}/{저장소} 를 실행하고, 값을 물으면 토큰을 붙여넣는다.
+  3. 웹에서 등록: https://github.com/{소유자}/{저장소}/settings/secrets/actions/new 에서 Name에 MYAPPSTORE_RELEASE_TOKEN, Secret에 토큰을 넣고 Add secret을 누른다.
+- 토큰 값을 대화창에 붙여넣으라고 하지 않는다. 등록은 내가 직접 한다.
+
 # 진행 방법
 - 워크플로 문법과 셸 스크립트를 점검하고, 가능하면 로컬에서 릴리즈 빌드 명령을 확인한다. 확인하지 못한 것은 그렇다고 말한다.
 - 커밋, 푸시, 워크플로 실행, secret 등록은 하지 않는다.
 - 끝나면 다음을 정리해줘.
   1. 바꾼 파일과 내용
-  2. 내가 등록할 secret 목록과 각각의 값을 만드는 방법
-  3. 첫 시험 배포(pre-release) 실행 방법
+  2. MYAPPSTORE_RELEASE_TOKEN 등록 여부와 등록 방법(gh, 웹)
+  3. 그 밖에 내가 등록할 secret 목록과 각각의 값을 만드는 방법
+  4. 첫 시험 배포(pre-release) 실행 방법
 ````
 
 ## 앱별 값
@@ -160,6 +216,14 @@ APK 배포 저장소를 immh78/MyApp에서 immh78/MyAppStore로 바꿔줘.
 # 바꾸지 않을 것
 - APP_SLUG(foodpay), APP_NAME(FoodPay), 태그와 파일명 형식, 버전 올리기 방식, 서명 키, applicationId
 - MyApp에 있는 기존 릴리즈
+
+# MYAPPSTORE_RELEASE_TOKEN 안내
+- gh를 쓸 수 있으면 gh secret list로 이 저장소에 등록되어 있는지 확인하고 결과를 알려준다. 등록되어 있으면 등록 방법은 생략한다.
+- 등록되어 있지 않거나 확인할 수 없으면 아래를 실제 저장소 이름을 넣어 안내한다.
+  1. 토큰이 없을 때: https://github.com/settings/personal-access-tokens/new 에서 Repository access는 immh78/MyAppStore 하나만, Contents는 Read and write로 만든다. 다른 앱에 등록한 토큰의 값을 갖고 있으면 그대로 써도 된다.
+  2. gh로 등록: 별도의 터미널에서 gh secret set MYAPPSTORE_RELEASE_TOKEN --repo {소유자}/{저장소} 를 실행하고, 값을 물으면 토큰을 붙여넣는다.
+  3. 웹에서 등록: https://github.com/{소유자}/{저장소}/settings/secrets/actions/new 에서 Name에 MYAPPSTORE_RELEASE_TOKEN, Secret에 토큰을 넣고 Add secret을 누른다.
+- 토큰 값을 대화창에 붙여넣으라고 하지 않는다. 등록은 내가 직접 한다.
 
 # 진행 방법
 - 커밋, 푸시, 워크플로 실행, secret 등록, 배포 환경 변수 변경은 하지 않는다.
