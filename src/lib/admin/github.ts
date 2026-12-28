@@ -26,7 +26,13 @@ export interface LoadedApp extends AppDraft {
   raw: Record<string, unknown>;
 }
 
-export interface AdminApp { app: App; registered: boolean; preOnly: boolean }
+export interface AdminApp {
+  app: App;
+  /** 미리보기용 data URL. 재빌드 전에도 보이도록 저장소에서 직접 읽는다. */
+  iconUrl?: string;
+  registered: boolean;
+  preOnly: boolean;
+}
 
 function explain(status: number): string {
   if (status === 401) return '토큰이 올바르지 않거나 만료되었습니다.';
@@ -75,10 +81,16 @@ export async function listApps(token: string): Promise<AdminApp[]> {
   return Promise.all(
     all.map(async (found) => {
       const app = official.get(found.slug) ?? found;
-      const json = head.files.find((f) => f.path === `${ROOT}/${app.slug}/app.json`);
-      const name = json && parseAppInfo(await readJson(token, json.sha)).name;
+      const files = inFolder(head.files, app.slug);
+      const json = files.find((f) => f.path === `${ROOT}/${app.slug}/app.json`);
+      const icon = findIcon(files, app.slug);
+      const [name, iconUrl] = await Promise.all([
+        json && readJson(token, json.sha).then((raw) => parseAppInfo(raw).name),
+        icon && readImage(token, icon).then((image) => image.url),
+      ]);
       return {
         app: { ...app, name: name ?? app.name },
+        iconUrl,
         registered: Boolean(json),
         preOnly: !official.has(found.slug),
       };
@@ -89,6 +101,15 @@ export async function listApps(token: string): Promise<AdminApp[]> {
 async function readBlob(token: string, sha: string): Promise<string> {
   const blob = await api<{ content: string }>(token, `/git/blobs/${sha}`);
   return blob.content.replace(/\s/g, '');
+}
+
+const findIcon = (files: TreeEntry[], slug: string) =>
+  files.find((f) => f.path.startsWith(`${ROOT}/${slug}/icon.`) && IMAGE.test(f.path));
+
+async function readImage(token: string, file: TreeEntry): Promise<ImageDraft> {
+  const ext = IMAGE.exec(file.path)![1].toLowerCase();
+  const mime = ext === 'jpg' ? 'jpeg' : ext;
+  return { ext, sha: file.sha, url: `data:image/${mime};base64,${await readBlob(token, file.sha)}` };
 }
 
 async function readJson(token: string, sha: string): Promise<Record<string, unknown>> {
@@ -105,20 +126,15 @@ async function readJson(token: string, sha: string): Promise<Record<string, unkn
 export async function loadApp(token: string, slug: string): Promise<LoadedApp> {
   const files = inFolder((await readHead(token)).files, slug);
   const base = `${ROOT}/${slug}/`;
-  const image = async (file: TreeEntry): Promise<ImageDraft> => {
-    const ext = IMAGE.exec(file.path)![1].toLowerCase();
-    const mime = ext === 'jpg' ? 'jpeg' : ext;
-    return { ext, sha: file.sha, url: `data:image/${mime};base64,${await readBlob(token, file.sha)}` };
-  };
   const json = files.find((f) => f.path === `${base}app.json`);
-  const icon = files.find((f) => f.path.startsWith(`${base}icon.`) && IMAGE.test(f.path));
+  const icon = findIcon(files, slug);
   const shots = files
     .filter((f) => f.path.startsWith(`${base}screenshots/`) && IMAGE.test(f.path))
     .sort((a, b) => (a.path < b.path ? -1 : 1));
   const [raw, iconDraft, screenshots] = await Promise.all([
     json ? readJson(token, json.sha) : {},
-    icon ? image(icon) : undefined,
-    Promise.all(shots.map(image)),
+    icon ? readImage(token, icon) : undefined,
+    Promise.all(shots.map((f) => readImage(token, f))),
   ]);
   return { raw, info: parseAppInfo(raw), icon: iconDraft, screenshots, revision: revisionOf(files) };
 }

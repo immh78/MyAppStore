@@ -1,8 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { loadApp, saveApp } from '../src/lib/admin/github';
+import { listApps, loadApp, saveApp } from '../src/lib/admin/github';
 
 const ROOT = 'public/content/apps/foodpay/';
 const b64 = (s: string) => Buffer.from(s).toString('base64');
+
+const release = (slug: string) => ({
+  tag_name: `${slug}-v1.0.0`, name: `${slug} v1.0.0`, body: '', draft: false, prerelease: false,
+  published_at: '2026-12-01T00:00:00Z', assets: [{ name: 'a.apk', size: 1, browser_download_url: 'u' }],
+});
 
 /** 커밋에 필요한 GitHub API만 흉내 낸다. */
 function mockGitHub(over: { patchStatus?: number; treeSha?: string } = {}) {
@@ -21,6 +26,7 @@ function mockGitHub(over: { patchStatus?: number; treeSha?: string } = {}) {
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     if (method !== 'GET') calls.push({ method, path, body });
     const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
+    if (path.startsWith('/releases?')) return json(['foodpay', 'notifyon'].map(release));
     if (path === '/git/ref/heads/main') return json({ object: { sha: 'head' } });
     if (path === '/git/commits/head') return json({ tree: { sha: 'tree1' } });
     if (path.startsWith('/git/trees/tree1')) return json({ tree: files, truncated: false });
@@ -35,6 +41,14 @@ function mockGitHub(over: { patchStatus?: number; treeSha?: string } = {}) {
   return { files, calls };
 }
 afterEach(() => vi.unstubAllGlobals());
+
+it('앱 목록에 등록된 이름과 아이콘을 넣는다', async () => {
+  mockGitHub();
+  const [foodpay, notifyon] = await listApps('t');
+  expect(foodpay).toMatchObject({ registered: true, app: { name: '푸드페이' }, iconUrl: `data:image/png;base64,${b64('img')}` });
+  expect(notifyon).toMatchObject({ registered: false, app: { name: 'notifyon' } });
+  expect(notifyon.iconUrl).toBeUndefined();
+});
 
 it('한글 앱 정보와 이미지를 읽는다', async () => {
   mockGitHub();

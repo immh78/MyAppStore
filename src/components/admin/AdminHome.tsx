@@ -119,10 +119,10 @@ function Group({ title, apps }: { title: string; apps: AdminApp[] }) {
     <section>
       <h2 className="label">{title}</h2>
       <ul>
-        {apps.map(({ app, registered, preOnly }) => (
+        {apps.map(({ app, iconUrl, registered, preOnly }) => (
           <li className="row" key={app.slug}>
             <a className="row-main" href={withBase(`admin/edit/?app=${app.slug}`)}>
-              <AppIcon slug={app.slug} name={app.name} size={52} />
+              <AppIcon slug={app.slug} name={app.name} src={iconUrl} size={52} />
               <span className="row-text" style={{ flex: '1 1 0' }}>
                 <strong>{app.name}</strong>
                 <span className="muted">{app.slug}, {preOnly ? '시험 배포' : '최신'} {app.latest.version}</span>
