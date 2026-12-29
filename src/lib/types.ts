@@ -30,12 +30,19 @@ export interface AppContent {
   screenshots: string[];
 }
 
+export type Platform = 'android' | 'windows';
+
+export interface AppDownload {
+  size: number;
+  url: string;
+}
+
+/** 릴리즈 하나. 안드로이드와 윈도우 파일 중 하나 이상을 가진다. */
 export interface AppVersion {
   version: string;
   publishedAt: string;
-  size: number;
-  downloadUrl: string;
   notes: string;
+  downloads: Partial<Record<Platform, AppDownload>>;
 }
 
 export interface App {
@@ -46,6 +53,7 @@ export interface App {
   category?: string;
   icon?: string;
   screenshots: string[];
+  /** 플랫폼을 가리지 않은 최신 버전. 플랫폼별 최신은 catalog.ts의 latestFor로 찾는다. */
   latest: AppVersion;
   /** 최신 버전을 뺀 나머지. 높은 버전부터. */
   previous: AppVersion[];

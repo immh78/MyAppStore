@@ -1,4 +1,5 @@
-import type { App, AppContent, AppInfo, AppVersion, GitHubRelease } from './types';
+import { PLATFORM_INFO, PLATFORMS } from './platform';
+import type { App, AppContent, AppDownload, AppInfo, AppVersion, GitHubAsset, GitHubRelease, Platform } from './types';
 
 type Warn = (message: string) => void;
 
@@ -67,6 +68,35 @@ function nameFromTitle(title: string | null, version: string, slug: string): str
   return (name.endsWith(suffix) ? name.slice(0, -suffix.length).trim() : name) || slug;
 }
 
+/** 릴리즈 파일에서 플랫폼별 설치 파일을 확장자로 찾는다. */
+function findDownloads(assets: GitHubAsset[]): AppVersion['downloads'] {
+  const downloads: AppVersion['downloads'] = {};
+  for (const platform of PLATFORMS) {
+    const asset = assets.find((a) => a.name.toLowerCase().endsWith(PLATFORM_INFO[platform].extension));
+    if (asset) downloads[platform] = { size: asset.size, url: asset.browser_download_url };
+  }
+  return downloads;
+}
+
+/** 해당 플랫폼 파일이 있는 가장 높은 버전. 한쪽 파일만 올린 릴리즈가 있어도 다른 쪽을 계속 받을 수 있다. */
+export function latestFor(app: App, platform: Platform): { version: AppVersion; download: AppDownload } | undefined {
+  for (const version of [app.latest, ...app.previous]) {
+    const download = version.downloads[platform];
+    if (download) return { version, download };
+  }
+  return undefined;
+}
+
+/** 해당 플랫폼을 지원하는 앱. 그 플랫폼의 최근 업데이트순. */
+export function appsFor(apps: App[], platform: Platform) {
+  return apps
+    .flatMap((app) => {
+      const found = latestFor(app, platform);
+      return found ? [{ app, ...found }] : [];
+    })
+    .sort((a, b) => b.version.publishedAt.localeCompare(a.version.publishedAt));
+}
+
 /** 릴리즈와 앱 정보를 합쳐 최근 업데이트순 앱 목록을 만든다. */
 export function buildCatalog(
   releases: GitHubRelease[],
@@ -82,9 +112,9 @@ export function buildCatalog(
       warn(`태그 형식이 맞지 않아 건너뜁니다: ${release.tag_name}`);
       continue;
     }
-    const apk = release.assets.find((a) => a.name.toLowerCase().endsWith('.apk'));
-    if (!apk || !release.published_at) {
-      warn(`APK가 없어 건너뜁니다: ${release.tag_name}`);
+    const downloads = findDownloads(release.assets);
+    if (Object.keys(downloads).length === 0 || !release.published_at) {
+      warn(`APK나 EXE가 없어 건너뜁니다: ${release.tag_name}`);
       continue;
     }
     const list = groups.get(tag.slug) ?? [];
@@ -93,9 +123,8 @@ export function buildCatalog(
       version: {
         version: tag.version,
         publishedAt: release.published_at,
-        size: apk.size,
-        downloadUrl: apk.browser_download_url,
         notes: cleanNotes(release.body),
+        downloads,
       },
     });
     groups.set(tag.slug, list);

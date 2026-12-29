@@ -7,8 +7,9 @@ interface Props {
   description?: string;
   /** 토큰을 다루는 관리자 화면. 검색에서 제외하고 연결할 수 있는 주소를 제한한다. */
   admin?: boolean;
+  themeColor?: string;
 }
-const { title, description = '직접 만든 안드로이드 앱을 받는 곳', admin = false } = Astro.props;
+const { title, description = '직접 만든 안드로이드와 윈도우 앱을 받는 곳', admin = false, themeColor = '#123B2E' } = Astro.props;
 const csp =
   "connect-src https://api.github.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
 ---
@@ -20,7 +21,7 @@ const csp =
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#123B2E" />
+    <meta name="theme-color" content={themeColor} />
     <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
     <link rel="apple-touch-icon" href={withBase('icons/apple-touch-icon.png')} />
     <link rel="manifest" href={withBase('manifest.webmanifest')} />

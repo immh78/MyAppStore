@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildCatalog, cleanNotes, compareVersions, parseAppInfo, parseTag } from '../src/lib/catalog';
+import { appsFor, buildCatalog, cleanNotes, compareVersions, parseAppInfo, parseTag } from '../src/lib/catalog';
 import { formatDate, formatSize } from '../src/lib/format';
 import type { GitHubRelease } from '../src/lib/types';
 
@@ -53,7 +53,7 @@ describe('buildCatalog', () => {
     expect(app.name).toBe('FoodPay');
   });
 
-  it('draft, prerelease, APK 없는 릴리즈, 잘못된 태그를 제외한다', () => {
+  it('draft, prerelease, 설치 파일 없는 릴리즈, 잘못된 태그를 제외한다', () => {
     const warn = vi.fn();
     const apps = buildCatalog(
       [
@@ -78,6 +78,26 @@ describe('buildCatalog', () => {
     expect(apps.map((a) => a.name)).toEqual(['가족 위치', 'FoodPay']);
     expect(apps[0].icon).toBe('i.webp');
     expect(apps[1].screenshots).toEqual([]);
+  });
+});
+
+describe('appsFor', () => {
+  const file = (name: string) => ({ name, size: 1, browser_download_url: `u/${name}` });
+  const apps = buildCatalog(
+    [
+      // 두 플랫폼을 지원하지만 최신 릴리즈에는 APK만 있다.
+      release('both-v2.0.0', { published_at: '2026-12-20T00:00:00Z', assets: [file('Both-v2.0.0.apk')] }),
+      release('both-v1.0.0', { published_at: '2026-12-01T00:00:00Z', assets: [file('Both-v1.0.0.EXE'), file('Both-v1.0.0.apk')] }),
+      release('pc-v1.0.0', { published_at: '2026-12-10T00:00:00Z', assets: [file('latest.yml'), file('Pc-v1.0.0.exe')] }),
+      release('phone-v1.0.0', { published_at: '2026-12-15T00:00:00Z', assets: [file('Phone-v1.0.0.apk')] }),
+    ],
+    () => undefined,
+  );
+  const view = (p: 'android' | 'windows') => appsFor(apps, p).map((a) => [a.app.slug, a.version.version, a.download.url]);
+
+  it('플랫폼별 최신 파일을 골라 그 플랫폼의 업데이트순으로 정렬한다', () => {
+    expect(view('android')).toEqual([['both', '2.0.0', 'u/Both-v2.0.0.apk'], ['phone', '1.0.0', 'u/Phone-v1.0.0.apk']]);
+    expect(view('windows')).toEqual([['pc', '1.0.0', 'u/Pc-v1.0.0.exe'], ['both', '1.0.0', 'u/Both-v1.0.0.EXE']]);
   });
 });
 

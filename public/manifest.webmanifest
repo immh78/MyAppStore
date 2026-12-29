@@ -2,7 +2,7 @@
   "id": "/MyAppStore/",
   "name": "MyAppStore",
   "short_name": "MyAppStore",
-  "description": "직접 만든 안드로이드 앱을 받는 곳",
+  "description": "직접 만든 안드로이드와 윈도우 앱을 받는 곳",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

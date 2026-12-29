@@ -11,6 +11,8 @@
   --on-pine: #f2f6f3;
   --on-pine-muted: #b5cabf;
   --accent: #0a6e4e;
+  --navy: #1b3a63;
+  --windows: #1f4e8c;
   --line: #cdd6d1;
   --line-strong: #75877e;
   --danger: #a32a1c;
@@ -59,6 +61,8 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 .button:disabled { background: #5b6b64; cursor: default; }
 .button.small { flex: none; min-width: 64px; min-height: 44px; padding: 0 16px; font-size: 15px; }
+.button.small.windows { padding: 0 12px; }
+.button.windows { border: 1.5px solid var(--windows); background: transparent; color: #1b4479; }
 .button.outline { border: 1px solid #8fa198; background: transparent; color: var(--ink); }
 
 .back { min-height: 48px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }

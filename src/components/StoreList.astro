@@ -1,0 +1,83 @@
+---
+import Base from '../layouts/Base.astro';
+import { appsFor } from '../lib/catalog';
+import { formatDate } from '../lib/format';
+import { PLATFORM_INFO, PLATFORMS } from '../lib/platform';
+import { getApps } from '../lib/store';
+import type { Platform } from '../lib/types';
+import { withBase } from '../lib/url';
+import AppIcon from './AppIcon.astro';
+import PlatformIcon from './PlatformIcon.astro';
+
+const { platform } = Astro.props as { platform: Platform };
+const all = await getApps();
+const apps = appsFor(all, platform);
+const windows = platform === 'windows';
+const { name, file } = PLATFORM_INFO[platform];
+---
+
+<Base title={windows ? '윈도우 앱 - MyAppStore' : 'MyAppStore'} themeColor={windows ? '#1B3A63' : undefined}>
+  <header class:list={{ windows }}>
+    <div class="inner">
+      <div class="title-row">
+        <h1>MyAppStore</h1>
+        <a class="admin-link" href={withBase('admin/')} aria-label="관리자 화면">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </a>
+      </div>
+      <p>최근 업데이트순</p>
+      <nav aria-label="기기 종류">
+        {
+          PLATFORMS.map((p) => (
+            <a href={withBase(PLATFORM_INFO[p].path)} aria-current={p === platform ? 'page' : undefined}>
+              <PlatformIcon platform={p} size={18} />
+              {PLATFORM_INFO[p].name} {appsFor(all, p).length}
+            </a>
+          ))
+        }
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    {windows && apps.length > 0 && <p class="muted guide">PC에서 이 페이지를 열어 설치하세요.</p>}
+    {apps.length === 0 && <p class="empty">아직 배포된 {name} 앱이 없습니다.</p>}
+    <ul aria-label={`${name} 앱`}>
+      {
+        apps.map(({ app, version, download }) => (
+          <li class="row">
+            <a class="row-main" href={withBase(`apps/${app.slug}/`)}>
+              <AppIcon app={app} size={60} />
+              <span class="row-text">
+                <strong>{app.name}</strong>
+                {app.summary && <span>{app.summary}</span>}
+                <span class="muted">
+                  {version.version}, {formatDate(version.publishedAt)}
+                </span>
+              </span>
+            </a>
+            <a class:list={['button', 'small', { windows }]} href={download.url} aria-label={`${app.name} ${file} 받기`}>
+              {windows ? 'EXE 받기' : '받기'}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</Base>
+
+<style>
+  header { background: var(--pine); color: var(--on-pine); }
+  header.windows { background: var(--navy); }
+  .inner { max-width: 480px; margin: 0 auto; padding: 24px 20px 0; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+  .admin-link { flex: none; width: 48px; height: 48px; margin-right: -12px; display: flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--on-pine-muted); }
+  header :focus-visible { outline-color: var(--on-pine); outline-offset: -4px; }
+  h1 { font-size: 32px; line-height: 1.25; font-weight: 700; letter-spacing: -0.03em; }
+  header p { margin-top: 4px; font-size: 15px; color: var(--on-pine-muted); }
+  nav { display: flex; gap: 8px; margin-top: 16px; }
+  nav a { flex: 1 1 0; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px 12px 0 0; font-weight: 600; }
+  nav a[aria-current] { background: var(--ground); color: var(--ink); }
+  nav a[aria-current]:focus-visible { outline-color: var(--accent); }
+  .guide { margin-top: 12px; }
+  .empty { padding-top: 24px; }
+</style>

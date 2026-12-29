@@ -1,12 +1,15 @@
 ---
 import { formatDate } from '../lib/format';
+import { PLATFORM_INFO, PLATFORMS } from '../lib/platform';
 import type { AppVersion } from '../lib/types';
 
 interface Props {
   appName: string;
   version: AppVersion;
+  /** 두 플랫폼을 지원하는 앱은 버튼에 파일 종류를 표시한다. */
+  showFile: boolean;
 }
-const { appName, version } = Astro.props;
+const { appName, version, showFile } = Astro.props;
 const [summary] = version.notes.split('\n');
 ---
 
@@ -15,7 +18,15 @@ const [summary] = version.notes.split('\n');
     <p class="head"><strong>{version.version}</strong><span class="muted">{formatDate(version.publishedAt)}</span></p>
     {summary && <p class="notes">{summary}</p>}
   </div>
-  <a href={version.downloadUrl} aria-label={`${appName} ${version.version} APK 받기`}>받기</a>
+  {
+    PLATFORMS.map((p) => {
+      const download = version.downloads[p];
+      const { file } = PLATFORM_INFO[p];
+      return download && (
+        <a class={p} href={download.url} aria-label={`${appName} ${version.version} ${file} 받기`}>{showFile ? file : '받기'}</a>
+      );
+    })
+  }
 </li>
 
 <style>
@@ -25,4 +36,5 @@ const [summary] = version.notes.split('\n');
   strong { font-size: 17px; font-weight: 600; }
   .notes { font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
   a { flex: none; min-width: 56px; min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 15px; font-weight: 600; }
+  a.windows { color: var(--windows); }
 </style>
