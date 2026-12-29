@@ -74,7 +74,11 @@ export async function verifyToken(token: string): Promise<void> {
 
 /** 릴리즈가 있는 앱 목록. 시험 배포만 있는 앱도 미리 등록할 수 있게 포함한다. */
 export async function listApps(token: string): Promise<AdminApp[]> {
-  const [releases, head] = await Promise.all([fetchReleases(STORE_REPO, token), readHead(token)]);
+  const pending = fetchReleases(STORE_REPO, token);
+  pending.catch(() => {}); // 아래에서 readHead가 먼저 실패해도 처리되지 않은 오류로 남지 않게 한다.
+  // 토큰 만료(401)를 GitHubError로 구분할 수 있도록 readHead의 오류를 먼저 확인한다.
+  const head = await readHead(token);
+  const releases = await pending;
   const none = () => undefined;
   const official = new Map(buildCatalog(releases, none).map((a) => [a.slug, a]));
   const all = buildCatalog(releases.map((r) => ({ ...r, prerelease: false })), none);

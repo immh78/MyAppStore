@@ -1,7 +1,8 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { listApps, loadApp, saveApp, type AdminApp, type ImageDraft, type LoadedApp } from '../../lib/admin/github';
 import { encodeIcon, encodeScreenshot } from '../../lib/admin/image';
-import { getToken } from '../../lib/admin/session';
+import { getToken, setFlash } from '../../lib/admin/session';
 import { isSlug } from '../../lib/catalog';
 import type { AppInfo } from '../../lib/types';
 import { withBase } from '../../lib/url';
@@ -29,7 +30,7 @@ export function AdminEdit() {
     <div className="wrap">
       <nav><a className="back" href={withBase('admin/')}><Glyph name="back" />앱 정보 관리</a></nav>
       {data && token ? (
-        <Editor key={data.loaded.revision} token={token} data={data} onSaved={load} />
+        <Editor token={token} data={data} />
       ) : (
         <main className="stack gap-m" style={{ paddingTop: 16 }}>
           {error ? <p className="error" role="alert">{error}</p> : <p role="status">앱 정보를 불러오는 중입니다.</p>}
@@ -43,7 +44,7 @@ type Shot = ImageDraft & { id: number };
 let nextId = 0;
 const withId = (image: ImageDraft): Shot => ({ ...image, id: nextId++ });
 
-function Editor({ token, data: { entry, loaded }, onSaved }: { token: string; data: Data; onSaved: () => Promise<void> }) {
+function Editor({ token, data: { entry, loaded } }: { token: string; data: Data }) {
   const { app, preOnly } = entry;
   const [info, setInfo] = useState<AppInfo>({ ...loaded.info, name: loaded.info.name ?? app.name });
   const [icon, setIcon] = useState(loaded.icon);
@@ -51,7 +52,6 @@ function Editor({ token, data: { entry, loaded }, onSaved }: { token: string; da
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState(readFlash);
 
   useEffect(() => {
     if (!dirty) return;
@@ -60,7 +60,7 @@ function Editor({ token, data: { entry, loaded }, onSaved }: { token: string; da
     return () => removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  const touch = () => { setDirty(true); setSaved(''); setError(''); };
+  const touch = () => { setDirty(true); setError(''); };
   const edit = (key: keyof AppInfo) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setInfo({ ...info, [key]: e.target.value });
     touch();
@@ -92,26 +92,16 @@ function Editor({ token, data: { entry, loaded }, onSaved }: { token: string; da
   const save = async () => {
     setBusy(true);
     setError('');
-    setSaved('');
     try {
       const changed = await saveApp(token, app.slug, { info, icon, screenshots: shots }, loaded);
-      setDirty(false);
-      const message = changed ? '저장했습니다. 스토어에는 몇 분 뒤 반영됩니다.' : '바뀐 내용이 없습니다.';
-      setSaved(message);
-      if (changed) {
-        // 저장된 상태를 다시 읽으면 화면이 새로 그려지므로 안내 문구를 넘겨준다.
-        flash = message;
-        try {
-          await onSaved();
-        } catch {
-          flash = '';
-          setError('저장은 되었지만 화면을 갱신하지 못했습니다. 더 수정하려면 새로 고침하세요.');
-        }
-      }
+      setFlash(changed ? `${info.name?.trim() || app.name} 정보를 저장했습니다. 스토어에는 몇 분 뒤 반영됩니다.` : '바뀐 내용이 없습니다.');
+      // 이동하기 전에 '저장하지 않은 내용' 경고를 먼저 해제한다.
+      flushSync(() => setDirty(false));
+      location.replace(withBase('admin/'));
     } catch (e) {
       setError(messageOf(e));
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   return (
@@ -168,17 +158,9 @@ function Editor({ token, data: { entry, loaded }, onSaved }: { token: string; da
       <div className="stack gap-m">
         <button type="button" className="button" disabled={busy} onClick={save}>{busy ? '처리 중' : '저장'}</button>
         <div role="alert">{error && <p className="error">{error}</p>}</div>
-        <div role="status">{saved && <p className="success">{saved}</p>}</div>
       </div>
     </main>
   );
-}
-
-let flash = '';
-function readFlash() {
-  const message = flash;
-  flash = '';
-  return message;
 }
 
 function Field({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {

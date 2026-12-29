@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { GitHubError, listApps, verifyToken, type AdminApp } from '../../lib/admin/github';
-import { clearToken, getToken, setToken } from '../../lib/admin/session';
+import { clearToken, getToken, setToken, takeFlash } from '../../lib/admin/session';
 import { withBase } from '../../lib/url';
 import { AppIcon, Glyph, messageOf } from './shared';
 
@@ -52,7 +52,7 @@ function Login({ notice, onLogin }: { notice: string; onLogin: (token: string) =
           <div className="stack gap-s">
             <label className="label" htmlFor="token">GitHub 토큰</label>
             <input id="token" className="input" type="password" autoComplete="off" spellCheck={false} placeholder="github_pat_" value={value} onChange={(e) => setValue(e.target.value)} />
-            <p className="muted">이 탭에만 보관하고, 탭을 닫으면 지워집니다.</p>
+            <p className="muted">이 브라우저에 보관해 다음부터는 묻지 않습니다. 여럿이 쓰는 기기에서는 사용 후 로그아웃하세요.</p>
           </div>
           <button className="button" disabled={busy}>{busy ? '확인 중' : '시작하기'}</button>
           <div role="alert">{error && <p className="error">{error}</p>}</div>
@@ -71,6 +71,7 @@ function AppList({ token, onLogout }: { token: string; onLogout: (message?: stri
   const [apps, setApps] = useState<AdminApp[]>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [saved] = useState(takeFlash);
 
   useEffect(() => {
     let active = true;
@@ -97,6 +98,7 @@ function AppList({ token, onLogout }: { token: string; onLogout: (message?: stri
           <h1 className="title">앱 정보 관리</h1>
           <p className="muted">릴리즈가 올라온 앱이 자동으로 나타납니다.</p>
         </div>
+        {saved && <p className="success" role="status">{saved}</p>}
         {error ? (
           <div className="stack gap-m" role="alert">
             <p className="error">앱 목록을 불러오지 못했습니다. {error}</p>
